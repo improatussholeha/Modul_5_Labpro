@@ -30,22 +30,22 @@ public:
     // transactional shape so a future multi-statement save() (Module 5's
     // "all of it or none of it") costs nothing to add.
     void save(const domain::Loan& loan) {
-        Db_exec(db_, "BEGIN;");
-        try {
-            Stmt st(db_, "INSERT INTO loans (loan_id, tag, member_id, days) "
-                         "VALUES (?, ?, ?, ?)");
-            st.bindText(1, loan.id());
-            st.bindText(2, loan.tag());
-            st.bindText(3, loan.memberId());
-            st.bindInt(4, loan.days());
-            (void)st.step();
-        } catch (...) {
-            Db_exec(db_, "ROLLBACK;");
-            throw;
-        }
-        Db_exec(db_, "COMMIT;");
-    }
+    Db_exec(db_, "BEGIN;");
+    try {
+        Stmt st(db_, "INSERT INTO loans (loan_id, tag, member_id, days) "
+                     "VALUES (?, ?, ?, ?)");
+        st.bindText(1, loan.id());
+        st.bindText(2, loan.tag());
+        st.bindText(3, loan.memberId());
+        st.bindInt(4, loan.days());
+        (void)st.step();
 
+        Db_exec(db_, "COMMIT;");
+    } catch (...) {
+        Db_exec(db_, "ROLLBACK;");
+        throw;
+    }
+}
     // The SQL is a COMPILE-TIME CONSTANT. No user value is ever concatenated
     // into it -- memberId arrives as DATA through bindText, never as text
     // the parser sees.
