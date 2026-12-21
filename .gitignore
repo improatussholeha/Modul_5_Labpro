@@ -1,0 +1,15 @@
+# Rebuildable from what IS committed (schema.sql + sample-data.sql) -- never the database itself.
+*.db
+*.db-journal
+*.o
+bin/
+build/
+__pycache__/
+*.pyc
+.pytest_cache/
+# Python environment
+.venv/
+venv/
+
+# Secrets: never committed, even after being added here (see README, "What Must Never Enter the Repository").
+.env
