@@ -125,4 +125,40 @@ TEST_CASE("findByEquipmentState treats input as data, not SQL") {
 
     REQUIRE(dao.findByEquipmentState("LOANED' OR '1'='1").empty());
 }
+TEST_CASE("equipment accepts AVAILABLE state") {
+    io::Db db = freshDb();
+
+    db.exec("INSERT INTO equipment (tag, model, daily_fine, state) "
+            "VALUES ('LP-101','ThinkPad',50000,'AVAILABLE')");
+
+    REQUIRE(true);
+}
+
+TEST_CASE("equipment accepts LOANED state") {
+    io::Db db = freshDb();
+
+    db.exec("INSERT INTO equipment (tag, model, daily_fine, state) "
+            "VALUES ('LP-102','Dell',45000,'LOANED')");
+
+    REQUIRE(true);
+}
+
+TEST_CASE("equipment accepts REPAIR state") {
+    io::Db db = freshDb();
+
+    db.exec("INSERT INTO equipment (tag, model, daily_fine, state) "
+            "VALUES ('LP-103','Asus',40000,'REPAIR')");
+
+    REQUIRE(true);
+}
+
+TEST_CASE("equipment rejects an invalid state") {
+    io::Db db = freshDb();
+
+    REQUIRE_THROWS_AS(
+        db.exec("INSERT INTO equipment (tag, model, daily_fine, state) "
+                "VALUES ('LP-104','Acer',35000,'BROKEN')"),
+        std::runtime_error
+    );
+}
 int main() { return test_runner::runAll(); }

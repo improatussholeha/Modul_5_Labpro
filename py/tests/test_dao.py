@@ -96,3 +96,30 @@ def test_find_by_equipment_state_treats_input_as_data(db):
     dao.save(Loan("L-001", "LP-001", "M-101", 7))
 
     assert dao.find_by_equipment_state("LOANED' OR '1'='1") == []
+def test_equipment_accepts_available_state(db):
+    db.execute(
+        "INSERT INTO equipment (tag, model, daily_fine, state) "
+        "VALUES ('LP-101','ThinkPad',50000,'AVAILABLE')"
+    )
+
+
+def test_equipment_accepts_loaned_state(db):
+    db.execute(
+        "INSERT INTO equipment (tag, model, daily_fine, state) "
+        "VALUES ('LP-102','Dell',45000,'LOANED')"
+    )
+
+
+def test_equipment_accepts_repair_state(db):
+    db.execute(
+        "INSERT INTO equipment (tag, model, daily_fine, state) "
+        "VALUES ('LP-103','Asus',40000,'REPAIR')"
+    )
+
+
+def test_equipment_rejects_invalid_state(db):
+    with pytest.raises(sqlite3.IntegrityError):
+        db.execute(
+            "INSERT INTO equipment (tag, model, daily_fine, state) "
+            "VALUES ('LP-104','Acer',35000,'BROKEN')"
+        )
