@@ -62,3 +62,37 @@ def test_save_is_transactional_a_failed_insert_leaves_no_partial_row(db):
     with pytest.raises(sqlite3.IntegrityError):
         dao.save(Loan("L-001", "LP-001", "M-101", -3))
     assert dao.find_by_member("M-101") == []  # the rollback actually ran
+def test_find_by_equipment_state_returns_only_matching_loans(db):
+    db.execute("INSERT INTO members (member_id, name, max_loans) "
+               "VALUES ('M-101','Ayu',3)")
+    db.execute("INSERT INTO equipment (tag, model, daily_fine, state) "
+               "VALUES ('LP-001','ThinkPad',50000,'LOANED')")
+    db.execute("INSERT INTO equipment (tag, model, daily_fine, state) "
+               "VALUES ('LP-002','Dell',45000,'AVAILABLE')")
+
+    dao = LoanDao(db)
+    dao.save(Loan("L-001", "LP-001", "M-101", 7))
+    dao.save(Loan("L-002", "LP-002", "M-101", 3))
+
+    found = dao.find_by_equipment_state("LOANED")
+
+    assert len(found) == 1
+    assert found[0].id == "L-001"
+
+
+def test_find_by_equipment_state_returns_empty_when_no_match(db):
+    dao = LoanDao(db)
+
+    assert dao.find_by_equipment_state("REPAIR") == []
+
+
+def test_find_by_equipment_state_treats_input_as_data(db):
+    db.execute("INSERT INTO members (member_id, name, max_loans) "
+               "VALUES ('M-101','Ayu',2)")
+    db.execute("INSERT INTO equipment (tag, model, daily_fine, state) "
+               "VALUES ('LP-001','ThinkPad',50000,'LOANED')")
+
+    dao = LoanDao(db)
+    dao.save(Loan("L-001", "LP-001", "M-101", 7))
+
+    assert dao.find_by_equipment_state("LOANED' OR '1'='1") == []

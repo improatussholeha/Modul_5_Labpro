@@ -12,16 +12,25 @@ class LoanDao:
         self._db = db
 
     def find_by_member(self, member_id: str) -> list[Loan]:
-        # The ? is a BOUND PARAMETER, not string formatting. The tuple is
-        # the data. Note the trailing comma -- (member_id) is not a tuple.
+        # Parameterized query
         rows = self._db.execute(
             "SELECT loan_id, tag, member_id, days FROM loans WHERE member_id = ?",
             (member_id,),
         )
         return [Loan(r[0], r[1], r[2], r[3]) for r in rows]
 
+    def find_by_equipment_state(self, state: str) -> list[Loan]:
+        rows = self._db.execute(
+            "SELECT l.loan_id, l.tag, l.member_id, l.days "
+            "FROM loans l "
+            "JOIN equipment e ON l.tag = e.tag "
+            "WHERE e.state = ?",
+            (state,),
+        )
+        return [Loan(r[0], r[1], r[2], r[3]) for r in rows]
+
     def save(self, loan: Loan) -> None:
-        with self._db:  # transaction: commit on success, rollback on exception
+        with self._db:
             self._db.execute(
                 "INSERT INTO loans (loan_id, tag, member_id, days) "
                 "VALUES (?, ?, ?, ?)",
@@ -29,10 +38,7 @@ class LoanDao:
             )
 
     def find_by_member_vulnerable(self, member_id: str) -> list[Loan]:
-        """THE SEEDED VULNERABILITY (Lab 2.2's exploit target): member_id is
-        interpolated directly into the SQL text. Never called from save(),
-        find_by_member(), or service/ -- only from the injection test and
-        the exploit-inputs.txt capture."""
+        """THE SEEDED VULNERABILITY (Lab 2.2's exploit target)."""
         sql = f"SELECT loan_id, tag, member_id, days FROM loans WHERE member_id = '{member_id}'"
         rows = self._db.execute(sql)
         return [Loan(r[0], r[1], r[2], r[3]) for r in rows]

@@ -83,5 +83,46 @@ TEST_CASE("save() is transactional: a failed insert leaves no partial row") {
     }
     REQUIRE(dao.findByMember("M-101").empty());  // the rollback actually ran
 }
+TEST_CASE("findByEquipmentState returns only loans for matching equipment state") {
+    io::Db db = freshDb();
 
+    db.exec("INSERT INTO members (member_id, name, max_loans) "
+            "VALUES ('M-101','Ayu',3)");
+
+    db.exec("INSERT INTO equipment (tag, model, daily_fine, state) "
+            "VALUES ('LP-001','ThinkPad',50000,'LOANED')");
+    db.exec("INSERT INTO equipment (tag, model, daily_fine, state) "
+            "VALUES ('LP-002','Dell',45000,'AVAILABLE')");
+
+    io::LoanDao dao(db.get());
+    dao.save({"L-001", "LP-001", "M-101", 7});
+    dao.save({"L-002", "LP-002", "M-101", 3});
+
+    const auto found = dao.findByEquipmentState("LOANED");
+
+    REQUIRE(found.size() == 1);
+    REQUIRE(found[0].id() == "L-001");
+}
+
+TEST_CASE("findByEquipmentState returns empty when no equipment matches") {
+    io::Db db = freshDb();
+
+    io::LoanDao dao(db.get());
+
+    REQUIRE(dao.findByEquipmentState("REPAIR").empty());
+}
+
+TEST_CASE("findByEquipmentState treats input as data, not SQL") {
+    io::Db db = freshDb();
+
+    db.exec("INSERT INTO members (member_id, name, max_loans) "
+            "VALUES ('M-101','Ayu',2)");
+    db.exec("INSERT INTO equipment (tag, model, daily_fine, state) "
+            "VALUES ('LP-001','ThinkPad',50000,'LOANED')");
+
+    io::LoanDao dao(db.get());
+    dao.save({"L-001", "LP-001", "M-101", 7});
+
+    REQUIRE(dao.findByEquipmentState("LOANED' OR '1'='1").empty());
+}
 int main() { return test_runner::runAll(); }

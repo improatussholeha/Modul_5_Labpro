@@ -54,7 +54,19 @@ public:
         st.bindText(1, memberId);
         return collect(st);
     }
-
+       // Finds loans whose equipment currently has the requested state.
+    [[nodiscard]] std::vector<domain::Loan> findByEquipmentState(
+        const std::string& state
+    ) {
+        Stmt st(db_,
+            "SELECT l.loan_id, l.tag, l.member_id, l.days "
+            "FROM loans l "
+            "JOIN equipment e ON l.tag = e.tag "
+            "WHERE e.state = ?"
+        );
+        st.bindText(1, state);
+        return collect(st);
+    }
     // THE SEEDED VULNERABILITY (Lab 2.2's exploit target): memberId is
     // concatenated directly into the SQL text. Never called from save(),
     // findByMember(), or anywhere in service/ -- only from the injection
