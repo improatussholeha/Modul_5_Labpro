@@ -38,7 +38,8 @@ class LoanDao:
             )
 
     def find_by_member_vulnerable(self, member_id: str) -> list[Loan]:
-        """THE SEEDED VULNERABILITY (Lab 2.2's exploit target)."""
-        sql = f"SELECT loan_id, tag, member_id, days FROM loans WHERE member_id = '{member_id}'"
-        rows = self._db.execute(sql)
+        rows = self._db.execute(
+           "SELECT loan_id, tag, member_id, days FROM loans WHERE member_id = ?",
+           (member_id,),
+        )
         return [Loan(r[0], r[1], r[2], r[3]) for r in rows]

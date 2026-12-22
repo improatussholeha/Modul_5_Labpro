@@ -15,10 +15,10 @@ def seed(db) -> LoanDao:
     return dao
 
 
-def test_the_vulnerable_method_is_exploitable_proves_the_attack_is_real(db):
+def test_the_formerly_vulnerable_method_is_protected_against_injection(db):
     dao = seed(db)
-    leaked = dao.find_by_member_vulnerable("M-101' OR '1'='1")
-    assert len(leaked) == 2  # every loan in the table, not just M-101's
+    result = dao.find_by_member_vulnerable("M-101' OR '1'='1")
+    assert result == []
 
 
 def test_find_by_member_is_not_vulnerable_to_injection(db):

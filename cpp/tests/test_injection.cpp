@@ -21,13 +21,11 @@ static io::Db seededDb() {
     return db;
 }
 
-TEST_CASE("the vulnerable method IS exploitable -- proves the attack is real") {
+TEST_CASE("the formerly vulnerable method is protected against injection") {
     io::Db db = seededDb();
     io::LoanDao dao(db.get());
-    // Demonstrates the vulnerability exists, so the next test's fix means
-    // something. Without this, "the fix works" would be unfalsifiable.
-    const auto leaked = dao.findByMemberVulnerable("M-101' OR '1'='1");
-    REQUIRE(leaked.size() == 2);  // every loan in the table, not just M-101's
+    const auto result = dao.findByMemberVulnerable("M-101' OR '1'='1");
+    REQUIRE(result.empty());
 }
 
 TEST_CASE("findByMember is not vulnerable to injection") {

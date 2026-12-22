@@ -73,12 +73,13 @@ public:
     // test and the exploit-inputs.txt capture, exactly as a real forgotten
     // vulnerable code path would sit unreferenced until attacked.
     [[nodiscard]] std::vector<domain::Loan> findByMemberVulnerable(const std::string& memberId) {
-        const std::string sql =
-            "SELECT loan_id, tag, member_id, days FROM loans WHERE member_id = '"
-            + memberId + "'";
-        Stmt st(db_, sql);
-        return collect(st);
-    }
+    Stmt st(
+        db_,
+        "SELECT loan_id, tag, member_id, days FROM loans WHERE member_id = ?"
+    );
+    st.bindText(1, memberId);
+    return collect(st);
+}
 
 private:
     static void Db_exec(sqlite3* db, const std::string& sql) {
