@@ -24,7 +24,8 @@ class LoanDao:
             "SELECT l.loan_id, l.tag, l.member_id, l.days "
             "FROM loans l "
             "JOIN equipment e ON l.tag = e.tag "
-            "WHERE e.state = ?",
+            "WHERE e.state = ? "
+            "LIMIT 100",
             (state,),
         )
         return [Loan(r[0], r[1], r[2], r[3]) for r in rows]
