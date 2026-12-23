@@ -7,17 +7,42 @@ Universitas Muhammadiyah Surabaya. Extends the same repository as Modules 1-4.
 
 | Unit / test file | Language | Concept verified | Outcome |
 |---|---|---|---|
-| `cpp/tests/test_dao.cpp` | C++20 | `save()`/`findByMember()` round-trip, empty result, FK rejects unknown member/tag, `CHECK(days>0)`, transactional rollback leaves no partial row | **6 passed** |
-| `cpp/tests/test_injection.cpp` | C++20 | the seeded vulnerability IS exploitable; the parameterized method is not; normal use and a `DROP TABLE` payload are both unaffected | **4 passed** |
-| `cpp/tests/test_service_rules.cpp` | C++20 | successful borrow persisted; unknown member refused before the DAO is touched; quota read fresh from the database, not cached; `QuotaExceeded` carries its numbers | **5 passed** |
-| `py/tests/test_dao.py`, `test_injection.py`, `test_service_rules.py` | Python 3.12 | the same 15 behaviours, one pytest function per C++ `TEST_CASE`, using the `db` fixture in `conftest.py` | **15 passed** |
-| `py/tests/test_runner_compat.py` | Python 3.12 | the same round-trip/injection behaviours, written with **no fixture** so `tools/minirunner.py` can also execute it | **3 passed** |
+| `cpp/tests/test_dao.cpp` | C++20 | DAO round-trip, empty result, foreign key, CHECK constraint, transaction rollback, equipment state, and query ordering | **14 passed** |
+| `cpp/tests/test_injection.cpp` | C++20 | SQL injection protection, normal queries, and schema-destroying payload | **4 passed** |
+| `cpp/tests/test_service_rules.cpp` | C++20 | Five loan service business rules | **5 passed** |
+| Python test suite | Python 3.12 | DAO, injection, service rules, and runner compatibility | **26 passed** |
+
+## Setup from a clean clone
+
+Requirements:
+- C++ compiler with C++20 support (`g++`).
+- Python 3.12 or compatible version.
+- Python virtual environment support (`venv`).
+
+Create and activate a virtual environment, then install dependencies:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -r py/requirements.txt
+```
+
+Run the test suite and applications from the repository root:
+
+```bash
+./run_tests.sh
+./run_app.sh
+./run_app.sh py LP-001 M-103 5
+```
+
+On Windows, use WSL or another compatible Unix-like shell.
 
 ## One command
 
 ```bash
 ./run_tests.sh      # purity check, DB rebuild, C++ suite, pytest, runner comparison
-./run_app.sh         # C++ CLI: rebuilds pinjamlab.db if absent, prints the roster
+./run_app.sh        # C++ CLI: rebuilds pinjamlab.db if absent, prints the roster
 ./run_app.sh py LP-001 M-103 5   # Python CLI: attempt a borrow
 ```
 
@@ -44,7 +69,7 @@ parameter (`?` + `bindText`/a tuple), never a smarter string-escaping
 function — escaping is a blocklist, and blocklists miss cases; a parameter
 is never parsed as SQL at all.
 
-## Why the from-scratch runner and pytest do *not* both report 18/0
+## Why minirunner and pytest report different test totals
 
 `tools/minirunner.py` calls every `test_*` function it finds with **zero
 arguments** — it has no fixture system to inject one. `test_dao.py`,
@@ -76,23 +101,28 @@ insists the quota check re-reads `COUNT(*)` from the database on every call
 instead of trusting an in-memory counter that was never told about those
 rows.
 
-## The SQLite amalgamation
+## SQLite dependency
 
-`third_party/sqlite3/{sqlite3.c,sqlite3.h}` is the public-domain amalgamation
-(v3.50.4), vendored directly rather than requiring a system package, so a
-clean clone builds with nothing but a C++ compiler. It is precompiled once
-into `bin/sqlite3.o` (`-std=c17 -x c -O2 -DSQLITE_THREADSAFE=0
--DSQLITE_OMIT_LOAD_EXTENSION`, ~40s) and every test/app binary links that
-object instead of recompiling the ~9MB source each time.
+The project uses the system SQLite library and headers rather than a
+vendored SQLite amalgamation. The C++ build links against SQLite using
+`-lsqlite3`.
+
+On Ubuntu or WSL Ubuntu, install the development package if it is missing:
+
+```bash
+sudo apt update
+sudo apt install g++ libsqlite3-dev python3 python3-venv
+```
 
 ## Verified
 
-- **Environment:** Windows 11 · g++ (GCC) 15.2.0 · Python 3.12.9 · pytest 8.3.4
-- **Date:** 2026-09-15
-- **Result:** 15 C++ tests + 18 Python tests pass; no warnings under
-  `-Wall -Wextra -Werror`; `PRAGMA foreign_key_check` reports zero violations
-  on the committed seed data; the exploit capture matches
-  `sample-data/exploit-inputs.txt` byte for byte on rerun.
+- **Environment:** WSL Ubuntu 24.04
+- **Compiler:** g++ 13.3.0
+- **Python:** 3.12.3
+- **pytest:** 9.2.0
+- **Date:** 2026-12-23
+- **Result:** 23 C++ tests and 26 Python tests passed in the verified
+  environment.
 
 ## Directory structure
 
@@ -102,7 +132,7 @@ Module5/
 ├── run_app.sh                 # rebuilds pinjamlab.db if absent, then launches the CLI
 ├── .gitignore                 # *.db, build artifacts, __pycache__, .env
 ├── .env.example                # PINJAMLAB_DB_PATH, key name only, no value
-├── third_party/sqlite3/        # vendored amalgamation, public domain
+├── docs/PREDICTION.md         # Lab 1 prediction
 ├── cpp/
 │   ├── include/pinjamlab/
 │   │   ├── domain/{loan.hpp, loan_error.hpp}       # no database driver, no console
@@ -127,9 +157,7 @@ Module5/
     └── exploit-inputs.txt       # real captured output, committed as evidence
 ```
 
-`docs/PREDICTION.md`, `capstone-report.pdf`, and `test_my_rules.py` are
-**deliberately absent**: they are the bring-your-own deliverables each
-student supplies for Lab 1 (a prediction committed *before* running the
-tests) and the Analysis Assignment, following the same pattern as
-Modules 1-4's omitted `my-catalog.csv`, `PREDICTION.md`, and
-`test_my_rules.py`.
+`docs/PREDICTION.md` is included in this repository. It contains the
+Lab 1 prediction prepared before running the tests. Keep this file as
+part of the project history and compare its predictions with the actual
+test results in the analysis assignment.
