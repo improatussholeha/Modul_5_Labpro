@@ -78,11 +78,8 @@ public:
         st.bindText(1, state);
         return collect(st);
     }
-    // THE SEEDED VULNERABILITY (Lab 2.2's exploit target): memberId is
-    // concatenated directly into the SQL text. Never called from save(),
-    // findByMember(), or anywhere in service/ -- only from the injection
-    // test and the exploit-inputs.txt capture, exactly as a real forgotten
-    // vulnerable code path would sit unreferenced until attacked.
+    // Regression-test target retained from the original vulnerable implementation.
+    // The method now uses a parameterized query to prevent SQL injection.
     [[nodiscard]] std::vector<domain::Loan> findByMemberVulnerable(const std::string& memberId) {
     Stmt st(
         db_,
