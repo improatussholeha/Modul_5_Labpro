@@ -49,6 +49,16 @@ public:
     // The SQL is a COMPILE-TIME CONSTANT. No user value is ever concatenated
     // into it -- memberId arrives as DATA through bindText, never as text
     // the parser sees.
+    [[nodiscard]] int nextLoanId() {
+        Stmt st(db_,
+            "SELECT COALESCE(MAX(CAST(SUBSTR(loan_id, 3) AS INTEGER)), 0) "
+            "FROM loans WHERE loan_id GLOB 'L-[0-9]*'"
+        );
+        if (st.step()) {
+            return st.columnInt(0) + 1;
+        }
+        return 1;
+    }
     [[nodiscard]] std::vector<domain::Loan> findByMember(const std::string& memberId) {
         Stmt st(db_, "SELECT loan_id, tag, member_id, days FROM loans WHERE member_id = ?");
         st.bindText(1, memberId);

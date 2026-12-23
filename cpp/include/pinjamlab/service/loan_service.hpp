@@ -24,7 +24,7 @@ struct MemberQuota {
 class LoanService {
 public:
     LoanService(io::LoanDao& dao, std::unordered_map<std::string, MemberQuota> roster)
-        : dao_(dao), roster_(std::move(roster)), nextId_(1) {}
+        : dao_(dao), roster_(std::move(roster)), nextId_(dao.nextLoanId()) {}
 
     [[nodiscard]] domain::Loan borrow(const std::string& tag, const std::string& memberId, int days) {
         auto it = roster_.find(memberId);

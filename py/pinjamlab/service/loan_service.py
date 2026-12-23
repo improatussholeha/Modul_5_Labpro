@@ -12,7 +12,7 @@ class LoanService:
     def __init__(self, dao: LoanDao, roster: dict[str, int]) -> None:
         self._dao = dao
         self._roster = roster  # member_id -> max_loans
-        self._next_id = 1
+        self._next_id = dao.next_loan_id()
 
     def borrow(self, tag: str, member_id: str, days: int) -> Loan:
         max_loans = self._roster.get(member_id)

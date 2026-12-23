@@ -10,7 +10,12 @@ from ..domain.loan import Loan
 class LoanDao:
     def __init__(self, db: sqlite3.Connection) -> None:
         self._db = db
-
+    def next_loan_id(self) -> int:
+        row = self._db.execute(
+            "SELECT COALESCE(MAX(CAST(SUBSTR(loan_id, 3) AS INTEGER)), 0) "
+            "FROM loans WHERE loan_id GLOB 'L-[0-9]*'"
+        ).fetchone()
+        return row[0] + 1
     def find_by_member(self, member_id: str) -> list[Loan]:
         # Parameterized query
         rows = self._db.execute(
