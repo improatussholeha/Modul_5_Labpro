@@ -159,3 +159,28 @@ def test_equipment_rejects_invalid_state(db):
             "INSERT INTO equipment (tag, model, daily_fine, state) "
             "VALUES ('LP-104','Acer',35000,'BROKEN')"
         )
+        
+def test_find_by_equipment_state_returns_loans_ordered_by_loan_id(db):
+    # Arrange
+    db.execute(
+        "INSERT INTO members (member_id, name, max_loans) "
+        "VALUES ('M-101', 'Ayu', 3)"
+    )
+    db.execute(
+        "INSERT INTO equipment (tag, model, daily_fine, state) "
+        "VALUES ('LP-001', 'ThinkPad', 50000, 'LOANED')"
+    )
+
+    dao = LoanDao(db)
+
+    # Simpan data dengan urutan ID yang tidak berurutan
+    dao.save(Loan("L-003", "LP-001", "M-101", 7))
+    dao.save(Loan("L-001", "LP-001", "M-101", 5))
+    dao.save(Loan("L-002", "LP-001", "M-101", 3))
+
+    # Act
+    found = dao.find_by_equipment_state("LOANED")
+
+    # Assert
+    assert len(found) == 3
+    assert [loan.id for loan in found] == ["L-001", "L-002", "L-003"]
