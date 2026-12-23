@@ -97,24 +97,60 @@ def test_find_by_equipment_state_treats_input_as_data(db):
 
     assert dao.find_by_equipment_state("LOANED' OR '1'='1") == []
 def test_equipment_accepts_available_state(db):
+    # Arrange
+    tag = "LP-101"
+
+    # Act
     db.execute(
         "INSERT INTO equipment (tag, model, daily_fine, state) "
-        "VALUES ('LP-101','ThinkPad',50000,'AVAILABLE')"
+        "VALUES (?, 'ThinkPad', 50000, ?)",
+        (tag, "AVAILABLE"),
     )
+
+    # Assert
+    result = db.execute(
+        "SELECT state FROM equipment WHERE tag = ?", (tag,)
+    ).fetchone()
+    assert result is not None
+    assert result[0] == "AVAILABLE"
 
 
 def test_equipment_accepts_loaned_state(db):
+    # Arrange
+    tag = "LP-102"
+
+    # Act
     db.execute(
         "INSERT INTO equipment (tag, model, daily_fine, state) "
-        "VALUES ('LP-102','Dell',45000,'LOANED')"
+        "VALUES (?, 'Dell', 45000, ?)",
+        (tag, "LOANED"),
     )
+
+    # Assert
+    result = db.execute(
+        "SELECT state FROM equipment WHERE tag = ?", (tag,)
+    ).fetchone()
+    assert result is not None
+    assert result[0] == "LOANED"
 
 
 def test_equipment_accepts_repair_state(db):
+    # Arrange
+    tag = "LP-103"
+
+    # Act
     db.execute(
         "INSERT INTO equipment (tag, model, daily_fine, state) "
-        "VALUES ('LP-103','Asus',40000,'REPAIR')"
+        "VALUES (?, 'Asus', 40000, ?)",
+        (tag, "REPAIR"),
     )
+
+    # Assert
+    result = db.execute(
+        "SELECT state FROM equipment WHERE tag = ?", (tag,)
+    ).fetchone()
+    assert result is not None
+    assert result[0] == "REPAIR"
 
 
 def test_equipment_rejects_invalid_state(db):

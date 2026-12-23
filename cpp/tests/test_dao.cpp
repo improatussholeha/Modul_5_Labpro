@@ -125,36 +125,85 @@ TEST_CASE("findByEquipmentState treats input as data, not SQL") {
 
     REQUIRE(dao.findByEquipmentState("LOANED' OR '1'='1").empty());
 }
+
 TEST_CASE("equipment accepts AVAILABLE state") {
+    // Arrange
     io::Db db = freshDb();
 
+    // Act
     db.exec("INSERT INTO equipment (tag, model, daily_fine, state) "
             "VALUES ('LP-101','ThinkPad',50000,'AVAILABLE')");
 
-    REQUIRE(true);
+    // Assert
+    sqlite3_stmt* stmt = nullptr;
+    REQUIRE(sqlite3_prepare_v2(
+        db.get(),
+        "SELECT state FROM equipment WHERE tag = 'LP-101'",
+        -1, &stmt, nullptr
+    ) == SQLITE_OK);
+
+    REQUIRE(sqlite3_step(stmt) == SQLITE_ROW);
+    REQUIRE(std::string(
+        reinterpret_cast<const char*>(sqlite3_column_text(stmt, 0))
+    ) == "AVAILABLE");
+
+    sqlite3_finalize(stmt);
 }
 
+
 TEST_CASE("equipment accepts LOANED state") {
+    // Arrange
     io::Db db = freshDb();
 
+    // Act
     db.exec("INSERT INTO equipment (tag, model, daily_fine, state) "
             "VALUES ('LP-102','Dell',45000,'LOANED')");
 
-    REQUIRE(true);
+    // Assert
+    sqlite3_stmt* stmt = nullptr;
+    REQUIRE(sqlite3_prepare_v2(
+        db.get(),
+        "SELECT state FROM equipment WHERE tag = 'LP-102'",
+        -1, &stmt, nullptr
+    ) == SQLITE_OK);
+
+    REQUIRE(sqlite3_step(stmt) == SQLITE_ROW);
+    REQUIRE(std::string(
+        reinterpret_cast<const char*>(sqlite3_column_text(stmt, 0))
+    ) == "LOANED");
+
+    sqlite3_finalize(stmt);
 }
 
 TEST_CASE("equipment accepts REPAIR state") {
+    // Arrange
     io::Db db = freshDb();
 
+    // Act
     db.exec("INSERT INTO equipment (tag, model, daily_fine, state) "
             "VALUES ('LP-103','Asus',40000,'REPAIR')");
 
-    REQUIRE(true);
+    // Assert
+    sqlite3_stmt* stmt = nullptr;
+    REQUIRE(sqlite3_prepare_v2(
+        db.get(),
+        "SELECT state FROM equipment WHERE tag = 'LP-103'",
+        -1, &stmt, nullptr
+    ) == SQLITE_OK);
+
+    REQUIRE(sqlite3_step(stmt) == SQLITE_ROW);
+    REQUIRE(std::string(
+        reinterpret_cast<const char*>(sqlite3_column_text(stmt, 0))
+    ) == "REPAIR");
+
+    sqlite3_finalize(stmt);
 }
 
 TEST_CASE("equipment rejects an invalid state") {
+    // Arrange
     io::Db db = freshDb();
 
+    // Act and Assert
     REQUIRE_THROWS_AS(
         db.exec("INSERT INTO equipment (tag, model, daily_fine, state) "
                 "VALUES ('LP-104','Acer',35000,'BROKEN')"),
