@@ -62,7 +62,8 @@ public:
             "SELECT l.loan_id, l.tag, l.member_id, l.days "
             "FROM loans l "
             "JOIN equipment e ON l.tag = e.tag "
-            "WHERE e.state = ?"
+            "WHERE e.state = ? "
+            "ORDER BY l.loan_id ASC"
         );
         st.bindText(1, state);
         return collect(st);

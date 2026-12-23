@@ -25,6 +25,7 @@ class LoanDao:
             "FROM loans l "
             "JOIN equipment e ON l.tag = e.tag "
             "WHERE e.state = ? "
+            "ORDER BY l.loan_id ASC "
             "LIMIT 100",
             (state,),
         )

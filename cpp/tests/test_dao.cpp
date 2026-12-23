@@ -210,4 +210,27 @@ TEST_CASE("equipment rejects an invalid state") {
         std::runtime_error
     );
 }
+
+TEST_CASE("findByEquipmentState returns loans ordered by loan_id") {
+    io::Db db = freshDb();
+
+    db.exec("INSERT INTO members (member_id, name, max_loans) "
+            "VALUES ('M-101','Ayu',3)");
+
+    db.exec("INSERT INTO equipment (tag, model, daily_fine, state) "
+            "VALUES ('LP-001','ThinkPad',50000,'LOANED')");
+
+    io::LoanDao dao(db.get());
+
+    dao.save({"L-003", "LP-001", "M-101", 7});
+    dao.save({"L-001", "LP-001", "M-101", 5});
+    dao.save({"L-002", "LP-001", "M-101", 3});
+
+    const auto found = dao.findByEquipmentState("LOANED");
+
+    REQUIRE(found.size() == 3);
+    REQUIRE(found[0].id() == "L-001");
+    REQUIRE(found[1].id() == "L-002");
+    REQUIRE(found[2].id() == "L-003");
+}
 int main() { return test_runner::runAll(); }
