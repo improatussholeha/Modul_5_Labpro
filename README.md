@@ -7,10 +7,10 @@ Universitas Muhammadiyah Surabaya. Extends the same repository as Modules 1-4.
 
 | Unit / test file | Language | Concept verified | Outcome |
 |---|---|---|---|
-| `cpp/tests/test_dao.cpp` | C++20 | DAO round-trip, empty result, foreign key, CHECK constraint, transaction rollback, equipment state, and query ordering | **14 passed** |
+| `cpp/tests/test_dao.cpp` | C++20 | DAO round-trip, constraints, transaction rollback, equipment state, original member/minimum-duration query, and ID generation | **20 passed** |
 | `cpp/tests/test_injection.cpp` | C++20 | SQL injection protection, normal queries, and schema-destroying payload | **4 passed** |
 | `cpp/tests/test_service_rules.cpp` | C++20 | Five loan service business rules | **5 passed** |
-| Python test suite | Python 3.12 | DAO, injection, service rules, and runner compatibility | **26 passed** |
+| Python test suite | Python 3.12 | DAO, injection, service rules, custom query, ID generation, and runner compatibility | **32 passed** |
 
 ## Setup from a clean clone
 
@@ -33,7 +33,7 @@ Run the test suite and applications from the repository root:
 ```bash
 ./run_tests.sh
 ./run_app.sh
-./run_app.sh py LP-001 M-103 5
+./run_app.sh cpp LP-004 M-109 5
 ```
 
 On Windows, use WSL or another compatible Unix-like shell.
@@ -41,52 +41,46 @@ On Windows, use WSL or another compatible Unix-like shell.
 ## One command
 
 ```bash
-./run_tests.sh      # purity check, DB rebuild, C++ suite, pytest, runner comparison
-./run_app.sh        # C++ CLI: rebuilds pinjamlab.db if absent, prints the roster
-./run_app.sh py LP-001 M-103 5   # Python CLI: attempt a borrow
+./run_tests.sh                     # purity check, DB rebuild, C++ suite, pytest, runner comparison
+./run_app.sh                       # C++ CLI: rebuilds pinjamlab.db if absent, prints the roster
+./run_app.sh cpp LP-004 M-109 5    # C++ CLI: successful example borrow on a fresh seed DB
 ```
 
 `run_tests.sh` **exits non-zero when a toolchain is missing or a step
 fails**, like Modules 2-4 and unlike Module 1's original script.
 
-## The seeded SQL-injection vulnerability
+## SQL-injection regression evidence
 
-`LoanDao::findByMemberVulnerable()` (C++) and `find_by_member_vulnerable()`
-(Python) build their query by concatenating `memberId` straight into the SQL
-text. Neither is called from `save()`, `findByMember()`, or anywhere in
-`service/` — only from the injection tests and from
-`tools/cpp/exploit_demo.cpp`, which produced the real, committed capture in
-`sample-data/exploit-inputs.txt`:
+The vulnerable implementation is preserved in Git history before commit
+`d0b96c2` (the original source is visible at `f73ba73`). Current C++ and
+Python implementations use a bound parameter (`?` plus `bindText` / a tuple),
+so the crafted member ID `M-101' OR '1'='1` is treated as ordinary data and
+matches zero members. The normal input `M-101` still returns its two seeded
+loans. The reproduced before/after output for both languages is recorded in
+`sample-data/exploit-inputs.txt` and explained in `docs/LAB2_EVIDENCE.md`.
 
-```
-query("M-101") -> 2 rows (that member's own loans)
-query("M-101' OR '1'='1") -> 30 rows  <-- ALL loans in the table, every member's data
-```
-
-against the fixed method, the same crafted string matches zero rows, because
-no member is literally named `M-101' OR '1'='1`. The fix is a bound
-parameter (`?` + `bindText`/a tuple), never a smarter string-escaping
-function — escaping is a blocklist, and blocklists miss cases; a parameter
-is never parsed as SQL at all.
+The method names `findByMemberVulnerable()` and
+`find_by_member_vulnerable()` are retained for regression-test continuity;
+their current implementations are parameterized and are not vulnerable.
+The current `tools/cpp/exploit_demo.cpp` demonstrates only the protected
+behavior. It does not reintroduce the historical vulnerable SQL.
 
 ## Why minirunner and pytest report different test totals
 
 `tools/minirunner.py` calls every `test_*` function it finds with **zero
 arguments** — it has no fixture system to inject one. `test_dao.py`,
-`test_injection.py`, and `test_service_rules.py` all take a `db` pytest
-fixture (`conftest.py`), so minirunner fails every one of their tests with
-`TypeError: ...() missing 1 required positional argument: 'db'` — verified,
-not hypothetical (`ERROR`, not `FAIL`, since that's a bug in the *caller*,
-not a failed assertion).
+`test_injection.py`, and `test_service_rules.py` take the `db` pytest fixture
+from `conftest.py`. When all test files are passed to minirunner, those
+functions raise `TypeError` because no `db` argument is supplied. The runner
+prints these invocation failures as `FAIL`; they are not failed assertions in
+the DAO.
 
-`test_runner_compat.py` is the one file written to need nothing pytest
-supplies: each test opens its own in-memory database inline. Both runners
-execute it and agree — `3 passed, 0 failed`, on the same file, every time.
-That gap between "the one file both runners can run" and "the whole suite"
-is the actual finding: pytest's automatic fixture resolution is a real
-capability, not a formality, and a thirty-line runner has no room to
-reimplement it. `run_tests.sh` step 5 reports both counts side by side
-rather than forcing a false match.
+`test_runner_compat.py` is fixture-free: each test creates its own in-memory
+database. Both runners execute that same file and agree — `3 passed, 0
+failed`. Across the complete Python test suite, pytest injects `db` and
+reports `32 passed`; minirunner reports `3 passed, 29 failed` due to missing
+fixture injection. The first divergence is a test whose signature requires
+`db`. This is the actual capability gap, not a bug in the DAO.
 
 ## The seed data has a *pre-existing* quota violation, on purpose
 
@@ -120,9 +114,9 @@ sudo apt install g++ libsqlite3-dev python3 python3-venv
 - **Compiler:** g++ 13.3.0
 - **Python:** 3.12.3
 - **pytest:** 9.2.0
-- **Date:** 2026-12-23
-- **Result:** 23 C++ tests and 26 Python tests passed in the verified
-  environment.
+- **Date:** 2026-12-24
+- **Result:** 29 C++ tests and 32 Python tests passed in the WSL environment.
+- **Additional evidence:** see `docs/LAB2_EVIDENCE.md` and `docs/CAPSTONE_ANALYSIS_DRAFT.md`.
 
 ## Directory structure
 
@@ -133,6 +127,10 @@ Module5/
 ├── .gitignore                 # *.db, build artifacts, __pycache__, .env
 ├── .env.example                # PINJAMLAB_DB_PATH, key name only, no value
 ├── docs/PREDICTION.md         # Lab 1 prediction
+├── docs/REFLECTION_TALKTALK.md # Lab 1 incident reflection
+├── docs/LAB2_EVIDENCE.md      # Lab 2 implementation and test evidence
+├── docs/CAPSTONE_ANALYSIS_DRAFT.md # A1-A5 analysis draft
+├── docs/DEMO_SCRIPT.md        # Lab 3 demo outline
 ├── cpp/
 │   ├── include/pinjamlab/
 │   │   ├── domain/{loan.hpp, loan_error.hpp}       # no database driver, no console
@@ -150,7 +148,7 @@ Module5/
 │   └── tests/{conftest.py, test_dao.py, test_injection.py, test_service_rules.py, test_runner_compat.py}
 ├── tools/
 │   ├── minirunner.py           # the ~30-line from-scratch test runner
-│   └── cpp/exploit_demo.cpp    # produced sample-data/exploit-inputs.txt
+│   └── cpp/exploit_demo.cpp    # demonstrates the current fixed DAO behavior
 └── sample-data/
     ├── schema.sql               # tables, keys, checks, the index
     ├── sample-data.sql          # fixed, committed: 30 loans, 12 members, 18 equipment
