@@ -73,11 +73,26 @@ public:
             "FROM loans l "
             "JOIN equipment e ON l.tag = e.tag "
             "WHERE e.state = ? "
-            "ORDER BY l.loan_id ASC"
+            "ORDER BY l.loan_id ASC "
+            "LIMIT 100"
         );
         st.bindText(1, state);
         return collect(st);
     }
+    // Lab 1.3 original query: filter one member's loans by a minimum duration.
+    [[nodiscard]] std::vector<domain::Loan> findByMemberAndMinDays(
+        const std::string& memberId, int minDays
+    ) {
+        Stmt st(db_,
+            "SELECT loan_id, tag, member_id, days FROM loans "
+            "WHERE member_id = ? AND days >= ? "
+            "ORDER BY days DESC, loan_id ASC"
+        );
+        st.bindText(1, memberId);
+        st.bindInt(2, minDays);
+        return collect(st);
+    }
+
     // Regression-test target retained from the original vulnerable implementation.
     // The method now uses a parameterized query to prevent SQL injection.
     [[nodiscard]] std::vector<domain::Loan> findByMemberVulnerable(const std::string& memberId) {

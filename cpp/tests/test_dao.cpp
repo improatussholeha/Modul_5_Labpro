@@ -233,4 +233,81 @@ TEST_CASE("findByEquipmentState returns loans ordered by loan_id") {
     REQUIRE(found[1].id() == "L-002");
     REQUIRE(found[2].id() == "L-003");
 }
+
+
+// Lab 1.3: original query tests, using the same values as the Python suite.
+static void seedMinDaysCase(io::Db& db) {
+    db.exec("INSERT INTO members (member_id, name, max_loans) VALUES ('M-101','Ayu',3)");
+    db.exec("INSERT INTO equipment (tag, model, daily_fine, state) "
+            "VALUES ('LP-001','ThinkPad',50000,'LOANED')");
+}
+
+TEST_CASE("findByMemberAndMinDays threshold 10 returns one 13-day loan") {
+    io::Db db = freshDb();
+    seedMinDaysCase(db);
+    io::LoanDao dao(db.get());
+    dao.save({"L-012", "LP-001", "M-101", 7});
+    dao.save({"L-024", "LP-001", "M-101", 13});
+
+    const auto found = dao.findByMemberAndMinDays("M-101", 10);
+    REQUIRE(found.size() == 1);
+    REQUIRE(found[0].id() == "L-024");
+    REQUIRE(found[0].days() == 13);
+}
+
+TEST_CASE("findByMemberAndMinDays threshold 7 returns two loans ordered by days") {
+    io::Db db = freshDb();
+    seedMinDaysCase(db);
+    io::LoanDao dao(db.get());
+    dao.save({"L-012", "LP-001", "M-101", 7});
+    dao.save({"L-024", "LP-001", "M-101", 13});
+
+    const auto found = dao.findByMemberAndMinDays("M-101", 7);
+    REQUIRE(found.size() == 2);
+    REQUIRE(found[0].id() == "L-024");
+    REQUIRE(found[1].id() == "L-012");
+}
+
+TEST_CASE("findByMemberAndMinDays threshold 14 returns empty") {
+    io::Db db = freshDb();
+    seedMinDaysCase(db);
+    io::LoanDao dao(db.get());
+    dao.save({"L-012", "LP-001", "M-101", 7});
+    dao.save({"L-024", "LP-001", "M-101", 13});
+
+    REQUIRE(dao.findByMemberAndMinDays("M-101", 14).empty());
+}
+
+// Lab 1.4: three additional tests for the next-loan-ID rule.
+static void seedNextIdReferences(io::Db& db) {
+    db.exec("INSERT INTO members (member_id, name, max_loans) VALUES ('M-101','Ayu',5)");
+    db.exec("INSERT INTO equipment (tag, model, daily_fine, state) "
+            "VALUES ('LP-001','ThinkPad',50000,'AVAILABLE')");
+}
+
+TEST_CASE("nextLoanId is 1 when there are no loans") {
+    io::Db db = freshDb();
+    io::LoanDao dao(db.get());
+    REQUIRE(dao.nextLoanId() == 1);
+}
+
+TEST_CASE("nextLoanId is 4 after L-001 through L-003") {
+    io::Db db = freshDb();
+    seedNextIdReferences(db);
+    io::LoanDao dao(db.get());
+    dao.save({"L-001", "LP-001", "M-101", 1});
+    dao.save({"L-002", "LP-001", "M-101", 2});
+    dao.save({"L-003", "LP-001", "M-101", 3});
+    REQUIRE(dao.nextLoanId() == 4);
+}
+
+TEST_CASE("nextLoanId is 101 when the highest existing ID is L-100") {
+    io::Db db = freshDb();
+    seedNextIdReferences(db);
+    io::LoanDao dao(db.get());
+    dao.save({"L-009", "LP-001", "M-101", 1});
+    dao.save({"L-100", "LP-001", "M-101", 2});
+    REQUIRE(dao.nextLoanId() == 101);
+}
+
 int main() { return test_runner::runAll(); }

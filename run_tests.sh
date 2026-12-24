@@ -68,15 +68,22 @@ PYTHONPATH=py "$PY" -m pytest py/tests -q
 
 echo ""
 echo ">>> [5/5] from-scratch runner vs pytest"
-echo "    pytest (full suite):"
-PYTHONPATH=py "$PY" -m pytest py/tests -q | tail -1 | sed 's/^/      /'
-echo "    minirunner (py/tests/test_runner_compat.py -- the one file with no"
-echo "    pytest fixture, so it is the one file minirunner can also execute):"
-PYTHONPATH=py "$PY" tools/minirunner.py py/tests/test_runner_compat.py | tail -1 | sed 's/^/      /'
-echo "    NOTE: test_dao.py, test_injection.py and test_service_rules.py use"
-echo "    the 'db' pytest fixture (conftest.py) and CANNOT run under minirunner"
-echo "    -- it calls every test with zero arguments, and only pytest resolves"
-echo "    fixtures. That gap is the finding, not a bug: see README.md."
+echo "    same fixture-free file: pytest"
+PYTHONPATH=py "$PY" -m pytest py/tests/test_runner_compat.py -q
+echo "    same fixture-free file: minirunner"
+PYTHONPATH=py "$PY" tools/minirunner.py py/tests/test_runner_compat.py
+echo "    all files: minirunner (29 fixture-invocation failures are expected)"
+set +e
+PYTHONPATH=py "$PY" tools/minirunner.py \
+    py/tests/test_dao.py py/tests/test_injection.py \
+    py/tests/test_service_rules.py py/tests/test_runner_compat.py
+MINIRUNNER_FULL_RC=$?
+set -e
+if [ "$MINIRUNNER_FULL_RC" -eq 0 ]; then
+    echo "    NOTE: minirunner returned zero for the full suite; inspect the test inventory."
+else
+    echo "    Expected divergence observed: minirunner cannot inject pytest's db fixture."
+fi
 
 echo ""
 echo "================================================================================"
