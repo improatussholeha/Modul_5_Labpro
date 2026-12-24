@@ -184,3 +184,58 @@ def test_find_by_equipment_state_returns_loans_ordered_by_loan_id(db):
     # Assert
     assert len(found) == 3
     assert [loan.id for loan in found] == ["L-001", "L-002", "L-003"]
+
+
+# Lab 1.3: original query tests (concrete values and manually calculated results).
+def _seed_min_days_case(db):
+    db.execute("INSERT INTO members (member_id, name, max_loans) VALUES ('M-101','Ayu',3)")
+    db.execute("INSERT INTO equipment (tag, model, daily_fine, state) "
+               "VALUES ('LP-001','ThinkPad',50000,'LOANED')")
+    dao = LoanDao(db)
+    dao.save(Loan("L-012", "LP-001", "M-101", 7))
+    dao.save(Loan("L-024", "LP-001", "M-101", 13))
+    return dao
+
+
+def test_find_by_member_and_min_days_threshold_10_returns_one_13_day_loan(db):
+    dao = _seed_min_days_case(db)
+    found = dao.find_by_member_and_min_days("M-101", 10)
+    assert [(loan.id, loan.days) for loan in found] == [("L-024", 13)]
+
+
+def test_find_by_member_and_min_days_threshold_7_returns_two_ordered_loans(db):
+    dao = _seed_min_days_case(db)
+    found = dao.find_by_member_and_min_days("M-101", 7)
+    assert [(loan.id, loan.days) for loan in found] == [("L-024", 13), ("L-012", 7)]
+
+
+def test_find_by_member_and_min_days_threshold_14_returns_empty(db):
+    dao = _seed_min_days_case(db)
+    assert dao.find_by_member_and_min_days("M-101", 14) == []
+
+
+# Lab 1.4: three additional tests for the next-loan-ID rule.
+def _seed_next_id_references(db):
+    db.execute("INSERT INTO members (member_id, name, max_loans) VALUES ('M-101','Ayu',5)")
+    db.execute("INSERT INTO equipment (tag, model, daily_fine, state) "
+               "VALUES ('LP-001','ThinkPad',50000,'AVAILABLE')")
+
+
+def test_next_loan_id_is_1_when_there_are_no_loans(db):
+    assert LoanDao(db).next_loan_id() == 1
+
+
+def test_next_loan_id_is_4_after_l001_to_l003(db):
+    _seed_next_id_references(db)
+    dao = LoanDao(db)
+    for loan_id, days in [("L-001", 1), ("L-002", 2), ("L-003", 3)]:
+        dao.save(Loan(loan_id, "LP-001", "M-101", days))
+    assert dao.next_loan_id() == 4
+
+
+def test_next_loan_id_is_101_when_maximum_existing_id_is_l100(db):
+    _seed_next_id_references(db)
+    dao = LoanDao(db)
+    dao.save(Loan("L-009", "LP-001", "M-101", 1))
+    dao.save(Loan("L-100", "LP-001", "M-101", 2))
+    assert dao.next_loan_id() == 101
