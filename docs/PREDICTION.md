@@ -33,3 +33,23 @@ Runner Python yang dibuat dari awal diprediksi dapat menghasilkan jumlah penguji
 Perbedaan pertama yang mungkin terjadi adalah proses penemuan dan pengumpulan test. Pytest memiliki mekanisme otomatis untuk menemukan fungsi pengujian dan mengelola fixture, sedangkan runner sederhana harus menangani proses tersebut secara manual.
 
 Oleh karena itu, runner perlu memastikan seluruh test yang relevan dijalankan dan hasil pass maupun fail dihitung secara konsisten.
+
+
+## 4. Prediksi Bug Penghitungan Peminjaman Aktif
+
+Pada contoh yang diberikan dalam modul, terdapat
+kesalahan pada method active_loan_count() karena
+method tersebut menghitung seluruh data peminjaman,
+termasuk barang yang sudah dikembalikan.
+
+Sebagai contoh, anggota M-101 memiliki dua transaksi,
+yaitu L-001 dan L-002. Setelah L-001 dikembalikan,
+jumlah peminjaman aktif seharusnya hanya satu.
+
+Saya memprediksi pengujian akan gagal karena method
+masih menghitung dua transaksi tanpa membedakan
+status pengembalian barang.
+
+Contoh method dan test ini tidak ditemukan dalam
+starter code yang diberikan, sehingga prediksi ini
+didasarkan pada contoh pembelajaran dalam modul.
